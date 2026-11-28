@@ -1,0 +1,19 @@
+graph TD
+    INPUT(["接收 Commands、DialogueState 和 UserMessage"])
+    COMMAND[["执行 Commands<br/>CommandProcessor"]]
+    EVENT[/"得到 TaskEvent 列表"/]
+    LIFECYCLE[["生成任务状态提示<br/>TaskLifecycleResponder"]]
+    TASK_MESSAGES[/"得到任务提示消息"/]
+    FLOW[["推进活动任务<br/>FlowExecutor"]]
+    ACTIVE{"是否存在活动任务"}
+    NONE[/"不产生 Flow 消息"/]
+    RUN["从当前 Step 开始推进<br/>直到等待输入或任务完成"]
+    FLOW_MESSAGES[/"得到 Flow 消息"/]
+    MERGE["先放入任务提示<br/>再追加 Flow 消息"]
+    RESULT(["返回 BotMessage 列表"])
+
+    INPUT --> COMMAND --> EVENT --> LIFECYCLE
+    LIFECYCLE --> TASK_MESSAGES --> FLOW --> ACTIVE
+    ACTIVE -->|"否"| NONE --> MERGE
+    ACTIVE -->|"是"| RUN --> FLOW_MESSAGES --> MERGE
+    MERGE --> RESULT

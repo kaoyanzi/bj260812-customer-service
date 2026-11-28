@@ -1,0 +1,16 @@
+flowchart LR
+    COMMANDS["Command 列表"]
+    LOOP["依次读取 Command"]
+    APPLY["执行一个 Command"]
+    STATE["更新任务状态"]
+    EVENT{"是否产生 TaskEvent"}
+    EVENTS["TaskEvent 列表"]
+    MORE{"是否还有 Command"}
+    RESULT["返回 TaskEvent 列表"]
+
+    COMMANDS --> LOOP --> APPLY --> STATE --> EVENT
+    EVENT -->|"是"| EVENTS
+    EVENT -->|"否"| MORE
+    EVENTS --> MORE
+    MORE -->|"是"| LOOP
+    MORE -->|"否"| RESULT

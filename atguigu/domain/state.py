@@ -2,7 +2,10 @@ import uuid
 from dataclasses import dataclass, field
 from typing import List, Any
 
+from anyio import TaskCancelled
+
 from atguigu.domain.messages import UserMessage, BotMessage
+from atguigu.domain.task_event import TaskEvent, TaskStarted, TaskRef, TaskSwitched, TaskResumed
 
 
 @dataclass
@@ -42,11 +45,70 @@ class TaskInstance:
     slots: dict[str,Any] = field(default_factory=dict)
     task_id: str= field(default_factory=lambda :str(uuid.uuid4()))
 
+    def to_ref(self)->TaskRef:
+        return TaskRef(flow_id=self.flow_id,task_id=self.task_id)
+
 @dataclass
 class TaskState:
     """任务的状态"""
     active_task: TaskInstance|None = None
     paused: list[TaskInstance] = field(default_factory=list)
+
+    def start(self, task:TaskInstance)->TaskEvent:
+        """启动任务,返回任务事件"""
+        if self.active_task is None:
+            #说明当前不存在活跃任务
+            self.active_task = task
+            #返回任务启动事件
+            return TaskStarted(task=task.to_ref())
+        else:
+            #说明当前存在活跃任务
+            previous = self.active_task
+            self.paused.append(previous)
+            #将传入任务设置为当前任务
+            self.active_task = task
+            #返回任务切换的事件
+            return TaskSwitched(previous=previous.to_ref(),current=task.to_ref())
+
+    def set_slots(self, slots:dict[str,Any]):
+        """给当前任务设置槽位的值(填槽)"""
+        self.active_task.slots = slots
+
+    def cancel(self, task_id:str)->TaskEvent:
+        """取消指定的任务,响应任务的事件"""
+        #判断要被取消的任务,是否是当前活跃的任务
+        if self.active_task and task_id == self.active_task.task_id:
+            cancel = self.active_task
+            self.active_task = None
+            return TaskCancelled(task=cancel.to_ref())
+        else:
+            # for paused_task in self.paused:
+            #     if paused_task.task_id == task_id:
+            #         cancel = paused_task
+            #         self.paused.remove(paused_task)
+            #         return TaskCancelled(task=cancel.to_ref())
+            cancel = next(paused_task for paused_task in self.paused if paused_task.task_id == task_id)
+            self.paused.remove(cancel)
+            return TaskCancelled(task=cancel.to_ref())
+
+        #判断要被取消的任务,是否在暂停的列表中
+
+    def resume(self, task_id:str)->TaskEvent:
+        """从暂停的列表中恢复指定的任务"""
+        resume = next(task for task in self.paused if task.task_id == task_id)
+        self.paused.remove(resume)
+
+        #判断是否存在活跃的任务
+        #有活跃的任务,产生的是任务切换事件
+        if self.active_task:
+            previous = self.active_task
+            self.paused.append(self.active_task)
+            self.active_task = resume
+            return TaskSwitched(previous=previous.to_ref(),current=resume.to_ref())
+        else:
+            #没有活跃的任务,产生任务恢复事件
+            self.active_task = resume
+            return TaskResumed(task=resume.to_ref())
 
 
 @dataclass
