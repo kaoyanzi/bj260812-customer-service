@@ -37,6 +37,13 @@ class SharedState:
     focus_object:FocusObject | None = None
     sessions:List[Session] = field(default_factory=list)
 
+    def current_session(self)->Session:
+        """获取当前用户的Session"""
+        if self.sessions:
+            return self.sessions[-1]
+        return None
+
+
 @dataclass
 class TaskInstance:
     """基于yaml流程产生的任务实例"""
