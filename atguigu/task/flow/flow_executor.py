@@ -1,22 +1,25 @@
 from typing import Any
 
+from loguru import logger
+
 from atguigu.domain.action import Action, ActionResult
 from atguigu.domain.flow_catalog import FlowCatalog, Flow, FlowStep, StartFlowStep, ResponseFlowStep, CollectFlowStep, \
     ActionFlowStep, EndFlowStep, StaticLink, ConditionalLink, FallbackLink
 from atguigu.domain.messages import BotMessage, UserMessage
 from atguigu.domain.state import DialogueState
+from atguigu.task.action.action_runner import ActionRunner
 from atguigu.task.action.registry import ActionRegistry
 from atguigu.task.response.response_renderer import ResponseRenderer
 
 
 class FlowExecutor:
 
-    def __init__(self,action_registry:ActionRegistry,response_render:ResponseRenderer,max_count:int=100):
+    def __init__(self,action_runner:ActionRunner,response_render:ResponseRenderer,max_count:int=100):
         self.max_count = max_count
         self.response_render = response_render
-        self.action_registry = action_registry
+        self.action_runner = action_runner
 
-    async def run_task(self,state:DialogueState,user_message:UserMessage,flow_catalog:FlowCatalog)->list[BotMessage]:
+    async def run_task(self,state:DialogueState,user_message:UserMessage,flow_catalog:FlowCatalog)->list[BotMessage]|None:
         #循环中处理不同步骤类型逻辑,某个任务流程最多循环100次 获取"客服"回复
         bot_messages:list[BotMessage]=[]
         for _ in range(0,self.max_count):
@@ -27,6 +30,8 @@ class FlowExecutor:
             #说明当前的任务未结束,根据活跃任务中flow_id得到流程信息,根据目前step_id获取当前步骤
             flow:Flow = flow_catalog.get_flow(active_task.flow_id)
             step:FlowStep = flow.get_step(active_task.step_id)
+
+            logger.info("目前正在处理:{},目前处理的步骤:{}",flow.name,step.id)
             #处理步骤类型 "start":StartFlowStep
             if isinstance(step,StartFlowStep):
                 #开始步骤知识任务开始的标识,不处理业务,只需要将流程推进到下一个步骤
@@ -57,18 +62,18 @@ class FlowExecutor:
 
             #处理步骤类型 "action":ActionFlowStep
             if isinstance(step,ActionFlowStep):
-                #TODO 手动注册Action 不具备可扩展性 扩展新的业务接口Action需要现有的代码
-                action:Action = self.action_registry.get(step.action)
-                action_result:ActionResult = await action.run(state)
+                # 手动注册Action 不具备可扩展性 扩展新的业务接口Action需要现有的代码 已经优化为自动注册
+                action_result:ActionResult = await self.action_runner.run(step.action,state)
                 state.task_state.set_slots(action_result.slot_updates)
                 self._advance(step,state)
                 continue
 
             # 处理步骤类型 "end":EndFlowStep
             if isinstance(step, EndFlowStep):
-                pass#TODO
-
-        return bot_messages
+                #清理当前活跃的任务
+                state.task_state.active_task = None
+                #将目前累计的客服回复一次性返回
+                return bot_messages
 
     def _advance(self, step:FlowStep, state:DialogueState):
         """抽取通用的方法,用于流程的推进,本质上就是修改活跃任务的step_id"""
@@ -77,15 +82,15 @@ class FlowExecutor:
             #如果是固定跳转步骤,link类StaticLink
             if isinstance(link,StaticLink):
                 #修改当前活跃任务的step_id
-                state.task_state.active_task.task_id = link.target
+                state.task_state.active_task.step_id = link.target
                 return
             #如果是有条件跳转,必须满足条件才能跳转对应步骤,link类型ConditionalLink
             if isinstance(link,ConditionalLink) and self.condition_validate(link.condition, {"slots":state.task_state.active_task.slots}):
-                state.task_state.active_task.task_id = link.target
+                state.task_state.active_task.step_id = link.target
                 return
             #如果是兜底跳转步骤,link类型FallBackLink
             if isinstance(link,FallbackLink):
-                state.task_state.active_task.task_id = link.target
+                state.task_state.active_task.step_id = link.target
                 return
 
     def condition_validate(self, condition:str, data:dict[str,Any])->bool:
