@@ -55,7 +55,7 @@ Command 规则：
 - `start_flow`：用户明确要开始一个新业务时使用。`flow` 只能使用 Flows 中存在的 ID。
 - `set_slots`：用户正在回答活动任务最近提出的问题时使用。结合活动任务的 `flow_id`、`step_id`、已有 `slots`、该 Flow 声明的 Slots 和最近一条机器人消息，确定需要补充的 Slot。
 - `resume_task`：用户明确要继续暂停任务时使用。`task_id` 必须原样复制自 Task State 的 `paused`。
-- `cancel_task`：用户明确要取消任务时使用。`task_id` 必须原样复制自 Task State 的 `active` 或 `paused`。
+- `cancel_task`：用户明确要取消任务时使用。`task_id` 必须原样复制自 Task State 的 `active_task` 或 `paused`。
 
 生成 Command 时还要遵守以下约束：
 
