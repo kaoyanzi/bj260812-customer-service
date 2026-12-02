@@ -1,3 +1,4 @@
+import time
 import uuid
 from dataclasses import dataclass, field
 from typing import List, Any
@@ -42,6 +43,24 @@ class SharedState:
         if self.sessions:
             return self.sessions[-1]
         return None
+
+    def start_session(self):
+        """创建新的session,将session添加到sessions"""
+        now = time.time() #获取到的是距离纪元时间的秒数
+        session = Session(
+            session_id=str(uuid.uuid4()),
+            started_at=now,
+            last_activity_at=now,
+        )
+        self.sessions.append(session)
+
+    def close_current_session(self):
+        """
+        关闭当前的session
+        :return:
+        """
+        session = self.current_session()
+        session.closed_at = time.time()
 
 
 @dataclass
@@ -126,3 +145,9 @@ class DialogueState:
     sender_id: str
     shared_state: SharedState = field(default_factory=SharedState)
     task_state: TaskState = field(default_factory=TaskState)
+
+    def reset_runtime_for_new_session(self):
+        """清空上下文,包括焦点对象,活跃和暂停任务"""
+        self.shared_state.focus_object = None
+        self.task_state.active_task = None
+        self.task_state.paused.clear()

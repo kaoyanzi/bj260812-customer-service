@@ -25,7 +25,7 @@ class TaskHandler:
         self.flow_executor = flow_executor
         self.flow_catalog = flow_catalog
 
-    async def run_task(self,commands:list[Command],state:DialogueState,user_message:UserMessage)->list[BotMessage]:
+    async def handle(self, commands:list[Command], state:DialogueState, user_message:UserMessage)->list[BotMessage]:
         """
             任务型对话处理器
         :param commands: llm轮次规划命中任务处理轨道所产生的任务指令:可能包括四种指令 : 启动流程,设置槽位,恢复任务,取消任务
@@ -107,7 +107,7 @@ if __name__ == '__main__':
             text="我要查询订单状态"
         )
         #调用处理任务消息方法
-        bot_messages:list[BotMessage] = await task_handler.run_task(commands=commands_list,state=state,user_message=user_message)
+        bot_messages:list[BotMessage] = await task_handler.handle(commands=commands_list, state=state, user_message=user_message)
         print(bot_messages)
 
     async def test_task_handler_logistics():
@@ -145,6 +145,6 @@ if __name__ == '__main__':
             text="我要查询A20260410001订单物流信息"
         )
         #调用处理任务消息方法
-        bot_messages:list[BotMessage] = await task_handler.run_task(commands=commands_list,state=state,user_message=user_message)
+        bot_messages:list[BotMessage] = await task_handler.handle(commands=commands_list, state=state, user_message=user_message)
         print(bot_messages)
     asyncio.run(test_task_handler_logistics())

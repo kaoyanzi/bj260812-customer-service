@@ -31,7 +31,7 @@ class FlowExecutor:
             flow:Flow = flow_catalog.get_flow(active_task.flow_id)
             step:FlowStep = flow.get_step(active_task.step_id)
 
-            logger.info("目前正在处理:{},目前处理的步骤:{}",flow.name,step.id)
+            logger.info("流程推进器目前正在处理:{},目前处理的步骤:{}",flow.name,step.id)
             #处理步骤类型 "start":StartFlowStep
             if isinstance(step,StartFlowStep):
                 #开始步骤知识任务开始的标识,不处理业务,只需要将流程推进到下一个步骤

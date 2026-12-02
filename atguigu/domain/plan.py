@@ -36,10 +36,10 @@ class TurnPlan:
     chitchat:ChitchatTurnPlan|None = None
 
     @classmethod
-    def from_dict(cls, data:dict[str,Any]) -> "TurnPlan":
+    def from_dict(cls, data: dict[str, Any]) -> "TurnPlan":
         return cls(
-            task=TaskTurnPlan.from_dict(data.get("task")) if data.get("task")is not None else None,
-            knowledge=KnowledgeTurnPlan.from_dict(data.get("knowledge"))is not None if data.get("knowledge") else None,
+            task=TaskTurnPlan.from_dict(data.get("task")) if data.get("task") is not None else None,
+            knowledge=KnowledgeTurnPlan.from_dict(data.get("knowledge")) if data.get("knowledge") is not None else None,
             chitchat=ChitchatTurnPlan() if data.get("chitchat") is not None else None,
         )
 from enum import Enum

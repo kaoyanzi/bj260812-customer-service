@@ -1,3 +1,4 @@
+
 from atguigu.domain.messages import UserMessage, ProcessResult
 from atguigu.domain.state import DialogueState
 from atguigu.engine.dialogue_engine import DialogueEngine
@@ -20,9 +21,8 @@ class DialogueService:
         :param user_message: 业务模型   参考接口模型ChatRequest来写
         :return: 处理结果对象     参考接口模型ChatResponse来写
         """
-        # TODO
         #1.根据用户id调用持久层加载用户的对话状态
-        state:DialogueState = await self.dialogue_state_record_repository.load_state(user_message)
+        state:DialogueState = await self.dialogue_state_record_repository.load_state(user_message.sender_id)
 
         #2.调用对话引擎(修改对话状态)得到本轮次的客服回复
         process_result:ProcessResult = await self.dialogue_engine.process_message(state,user_message)
@@ -32,5 +32,8 @@ class DialogueService:
 
         #4.响应本次回复
         return process_result
+
+    async def get_state(self,sender_id:str)->DialogueState:
+        return await self.dialogue_state_record_repository.load_state(sender_id)
 
 

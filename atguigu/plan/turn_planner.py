@@ -9,6 +9,7 @@ from langchain_core.output_parsers import JsonOutputParser
 from langchain_core.prompts import PromptTemplate
 from loguru import logger
 
+from atguigu.clarify.clarify_responder import ClarifyResponder
 from atguigu.clients.llm_client import llm
 from atguigu.domain.flow_catalog import FlowCatalog
 from atguigu.domain.knowledge import KnowledgeIntent, KNOWLEDGE_INTENTS
@@ -116,7 +117,7 @@ if __name__ == '__main__':
         sender_id="u1001",
         message_id="xx",
         type=MessageType.TEXT,
-        text="我要查订单状态,我还要进行退款"
+        text="我要查询订单,我还要聊天"
     )
 
     async def test():
@@ -125,7 +126,13 @@ if __name__ == '__main__':
         #对产生的轮次计划进行校验
         validator = TurnPlanValidator()
         turn_plan_validation_result = validator.validate(turn_plan, state, flow_catalog, knowledge_intents)
-        print(turn_plan_validation_result)
+
+        #将轮次计划校验结果,如果校验失败调用澄清组件生成回复
+        if not turn_plan_validation_result.valid:
+            responder = ClarifyResponder()
+            result = await responder.respond(turn_plan_validation_result.reason,state,user_message)
+            print("澄清的回复:",result)
+            return result
 
     asyncio.run(test())
 

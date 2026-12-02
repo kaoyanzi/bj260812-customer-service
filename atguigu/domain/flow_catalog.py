@@ -144,7 +144,7 @@ class CollectFlowStep(FlowStep):
 
     @classmethod
     def from_dict(cls, step_data: dict[str, Any]) -> "CollectFlowStep":
-        # TODO 处理当前节点特有的属性
+
         return cls(
             **FlowStep.base_fields(step_data),
             slot_name=step_data.get("slot_name"),

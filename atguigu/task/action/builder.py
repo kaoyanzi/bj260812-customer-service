@@ -17,7 +17,6 @@ def registry_actions()->ActionRegistry:
 
 #自动发现符合规范的Action类,将Action对象自动加入注册中心
 def registry_custom_actions_to_register()->ActionRegistry:
-    #TODO 项目启动调用该方法 完成 自定义Action注册
     registry = ActionRegistry()
     # 导入指定的包,获取包/模块的对象 获取包的名称:入参,获取包的路径:绝对路径
     package = importlib.import_module("atguigu.task.action.custom")
